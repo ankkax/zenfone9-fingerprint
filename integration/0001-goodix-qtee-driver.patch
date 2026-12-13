@@ -1,0 +1,65 @@
+From: zenfone9 port
+Subject: [PATCH] Add the goodix_qtee driver (Zenfone 9, Goodix sensor behind QTEE)
+
+The driver sources (drivers/goodix_qtee/) are copied in by the APKBUILD
+from tools/davinci-fp; this patch adds the build glue and the platform
+device detection in fp-context.c.
+---
+diff --git a/libfprint/fp-context.c b/libfprint/fp-context.c
+index 70d4062..a88c26d 100644
+--- a/libfprint/fp-context.c
++++ b/libfprint/fp-context.c
+@@ -450,6 +450,13 @@ fp_context_enumerate (FpContext *context)
+           const gchar *val;
+ 
+           val = g_getenv (entry->virtual_envvar);
++          /* goodix_qtee: a platform device on no bus libfprint knows; it
++           * exists when the sensor's power control and the TEE do. */
++          if ((!val || val[0] == '\0') &&
++              g_strcmp0 (entry->virtual_envvar, "FP_GOODIX_QTEE") == 0 &&
++              g_file_test ("/sys/bus/platform/devices/fingerprint/state", G_FILE_TEST_EXISTS) &&
++              g_file_test ("/dev/tee0", G_FILE_TEST_EXISTS))
++            val = "platform";
+           if (!val || val[0] == '\0')
+             continue;
+ 
+diff --git a/libfprint/meson.build b/libfprint/meson.build
+index 0ca1767..a953418 100644
+--- a/libfprint/meson.build
++++ b/libfprint/meson.build
+@@ -143,6 +143,11 @@ driver_sources = {
+         [ 'drivers/virtual-device.c' ],
+     'virtual_device_storage' :
+         [ 'drivers/virtual-device-storage.c' ],
++    'goodix_qtee' :
++        [ 'drivers/goodix_qtee/goodix_qtee.c',
++          'drivers/goodix_qtee/fp_dev.c', 'drivers/goodix_qtee/fp_fs.c',
++          'drivers/goodix_qtee/fp_gf.c', 'drivers/goodix_qtee/fp_hw.c',
++          'drivers/goodix_qtee/fp_tee.c' ],
+     'synaptics' :
+         [ 'drivers/synaptics/synaptics.c', 'drivers/synaptics/bmkt_message.c' ],
+     'goodixmoc' :
+diff --git a/meson.build b/meson.build
+index baafa19..4b2c30f 100644
+--- a/meson.build
++++ b/meson.build
+@@ -154,9 +154,18 @@ if have_spi
+     default_drivers += spi_drivers
+ endif
+ 
++# Goodix sensor behind the Qualcomm TEE (Zenfone 9, SM8475): needs the Linux
++# TEE and GPIO character device uAPIs.
++if host_machine.system() == 'linux'
++    default_drivers += [ 'goodix_qtee' ]
++    endian_independent_drivers_extra = [ 'goodix_qtee' ]
++else
++    endian_independent_drivers_extra = []
++endif
++
+ # FIXME: All the drivers should be fixed by adjusting the byte order.
+ # See https://gitlab.freedesktop.org/libfprint/libfprint/-/issues/236
+-endian_independent_drivers = virtual_drivers + [
++endian_independent_drivers = virtual_drivers + endian_independent_drivers_extra + [
+     'aes1610',
+     'aes1660',
+     'aes2550',

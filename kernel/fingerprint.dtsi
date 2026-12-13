@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// ASUS Zenfone 9 (AI2202, davinci). Merge into the existing board DTS.
+// Check PM8010 J's existing node name and LDO3 before adding this block.
+#include <dt-bindings/regulator/qcom,rpmh-regulator.h>
+
+&tlmm {
+	fp_irq_default: fp-irq-default-state {
+		pins = "gpio40";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-disable;
+	};
+
+	fp_reset_default: fp-reset-default-state {
+		pins = "gpio71";
+		function = "gpio";
+		drive-strength = <8>;
+		bias-pull-down;
+		output-low;
+	};
+};
+
+&apps_rsc {
+	regulators-4 {
+		compatible = "qcom,pm8010-rpmh-regulators";
+		qcom,pmic-id = "j";
+
+		// 3.008 V caused a reset on the reference handset. Keep 2.992 V.
+		vreg_l3j_3p0: ldo3 {
+			regulator-name = "vreg_l3j_3p0";
+			regulator-min-microvolt = <2992000>;
+			regulator-max-microvolt = <3000000>;
+			regulator-initial-mode = <RPMH_REGULATOR_MODE_HPM>;
+		};
+	};
+};
+
+/ {
+	fingerprint {
+		compatible = "regulator-output";
+		vout-supply = <&vreg_l3j_3p0>;
+
+		pinctrl-0 = <&fp_irq_default>, <&fp_reset_default>;
+		pinctrl-names = "default";
+	};
+};

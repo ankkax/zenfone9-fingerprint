@@ -1,0 +1,16 @@
+/build/
+*.o
+*.a
+*.dtb
+*.mdt
+*.b[0-9][0-9]
+*.bin
+*.elf
+*.img
+*.so*
+*.log
+*.key
+*.pem
+*.tar*
+*.zip
+*.bundle

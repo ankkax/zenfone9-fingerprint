@@ -1,0 +1,1 @@
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", KERNELS=="f100000.pinctrl", SYMLINK+="davinci-fp-tlmm"
